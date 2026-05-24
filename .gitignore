@@ -11,4 +11,5 @@ npm-debug.*
 web-build/
 .env
 .env.local
-node_modules
+src/services/config.js
+src/services/config.local.js

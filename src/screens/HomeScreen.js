@@ -10,41 +10,115 @@ import {
   StatusBar,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { STORES } from '../data/stores';
+import { STORES, MATLAND_DEALS } from '../data/stores';
 
 export default function HomeScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#f2f3f7" />
+      <StatusBar barStyle="light-content" backgroundColor="#1a1a2e" />
 
       {/* Header */}
       <View style={styles.header}>
+        <View>
+          <Text style={styles.pageTitle}>
+            Hardware<Text style={styles.titleAccent}>Wize</Text>
+          </Text>
+          <Text style={styles.headerSub}>Compare & Save on Hardware</Text>
+        </View>
         <TouchableOpacity 
           style={styles.settingsBtn}
           onPress={() => navigation.navigate('Settings')}
         >
           <Ionicons name="settings-outline" size={22} color="#1a1a2e" />
         </TouchableOpacity>
-        <Text style={styles.pageTitle}>
-          Hard<Text style={styles.titleAccent}>wize</Text>
-        </Text>
-        <View style={{ width: 42 }} />
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Profile Card */}
         <View style={styles.profileCard}>
           <View style={styles.profileAvatar}>
-            <Text style={styles.avatarText}>👤</Text>
+            <Text style={styles.avatarText}>🔨</Text>
           </View>
           <View>
             <Text style={styles.profileName}>Welcome back!</Text>
-            <Text style={styles.profileSub}>Compare & Save on Hardware</Text>
+            <Text style={styles.profileSub}>Your hardware pricing hub</Text>
+          </View>
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>SA</Text>
+          </View>
+        </View>
+
+        {/* Quick Actions */}
+        <View style={styles.quickRow}>
+          <TouchableOpacity 
+            style={styles.quickCard}
+            onPress={() => navigation.navigate('Search')}
+          >
+            <View style={[styles.quickIcon, { backgroundColor: '#fff0e6' }]}>
+              <Ionicons name="search" size={22} color="#ff6b35" />
+            </View>
+            <Text style={styles.quickLabel}>Search</Text>
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={styles.quickCard}
+            onPress={() => navigation.navigate('List')}
+          >
+            <View style={[styles.quickIcon, { backgroundColor: '#e6f0ff' }]}>
+              <Ionicons name="list" size={22} color="#007aff" />
+            </View>
+            <Text style={styles.quickLabel}>My List</Text>
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={styles.quickCard}
+            onPress={() => navigation.navigate('Hire')}
+          >
+            <View style={[styles.quickIcon, { backgroundColor: '#e6f9ed' }]}>
+              <Ionicons name="people" size={22} color="#34c759" />
+            </View>
+            <Text style={styles.quickLabel}>Hire</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Matland Hardware - Featured Section */}
+        <View style={styles.matlandSection}>
+          <View style={styles.matlandHeader}>
+            <View style={styles.matlandLogo}>
+              <Text style={styles.matlandLogoText}>M</Text>
+            </View>
+            <View>
+              <Text style={styles.matlandTitle}>Matland Hardware</Text>
+              <Text style={styles.matlandSubtitle}>Premium Tools & Building Supplies</Text>
+            </View>
+          </View>
+
+          <View style={styles.dealCarousel}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 4 }}>
+              {MATLAND_DEALS.map((deal) => (
+                <TouchableOpacity key={deal.id} style={styles.dealCard}>
+                  <View style={styles.dealEmoji}>
+                    <Text style={{ fontSize: 28 }}>{deal.emoji}</Text>
+                  </View>
+                  <View style={styles.dealInfo}>
+                    <Text style={styles.dealName} numberOfLines={2}>{deal.name}</Text>
+                    <View style={styles.dealPriceRow}>
+                      <Text style={styles.dealPrice}>R{deal.price}</Text>
+                      <Text style={styles.dealOriginal}>R{deal.originalPrice}</Text>
+                    </View>
+                    <View style={styles.dealBadge}>
+                      <Text style={styles.dealBadgeText}>
+                        Save R{deal.originalPrice - deal.price}
+                      </Text>
+                    </View>
+                    <Text style={styles.dealUnit}>{deal.unit}</Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
           </View>
         </View>
 
         {/* Section Title */}
-        <Text style={styles.sectionTitle}>South African Stores</Text>
+        <Text style={styles.sectionTitle}>SA Hardware Stores</Text>
 
         {/* Stores Grid */}
         <View style={styles.storesGrid}>
@@ -97,10 +171,13 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: 24,
     paddingTop: 12,
-    paddingBottom: 10,
+    paddingBottom: 20,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    backgroundColor: '#1a1a2e',
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
   },
   settingsBtn: {
     width: 42,
@@ -111,21 +188,28 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
+    shadowOpacity: 0.1,
     shadowRadius: 8,
     elevation: 3,
   },
   pageTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: '#1a1a2e',
+    fontSize: 26,
+    fontWeight: '900',
+    color: '#ffffff',
     letterSpacing: -0.5,
   },
   titleAccent: {
     color: '#ff6b35',
   },
+  headerSub: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.6)',
+    fontWeight: '500',
+    marginTop: 2,
+  },
   profileCard: {
     marginHorizontal: 24,
+    marginTop: 20,
     marginBottom: 20,
     backgroundColor: '#ffffff',
     borderRadius: 24,
@@ -143,12 +227,12 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#667eea',
+    backgroundColor: '#1a1a2e',
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
-    fontSize: 24,
+    fontSize: 26,
   },
   profileName: {
     fontSize: 18,
@@ -159,9 +243,151 @@ const styles = StyleSheet.create({
   profileSub: {
     fontSize: 12,
     color: '#8e8e93',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    fontWeight: '600',
+    fontWeight: '500',
+  },
+  badge: {
+    backgroundColor: '#fff0e6',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
+    marginLeft: 'auto',
+  },
+  badgeText: {
+    fontSize: 11,
+    color: '#ff6b35',
+    fontWeight: '800',
+  },
+  quickRow: {
+    flexDirection: 'row',
+    paddingHorizontal: 24,
+    gap: 10,
+    marginBottom: 20,
+  },
+  quickCard: {
+    flex: 1,
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
+    padding: 16,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
+    elevation: 2,
+  },
+  quickIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  quickLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#1a1a2e',
+  },
+  // Matland Hardware Featured Section
+  matlandSection: {
+    marginHorizontal: 24,
+    marginBottom: 20,
+    backgroundColor: '#ffffff',
+    borderRadius: 24,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
+    elevation: 2,
+    borderLeftWidth: 4,
+    borderLeftColor: '#2E7D32',
+  },
+  matlandHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 16,
+  },
+  matlandLogo: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: '#2E7D32',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  matlandLogoText: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: '#ffffff',
+  },
+  matlandTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#2E7D32',
+  },
+  matlandSubtitle: {
+    fontSize: 11,
+    color: '#8e8e93',
+    fontWeight: '500',
+    marginTop: 1,
+  },
+  dealCarousel: {
+    marginBottom: 4,
+  },
+  dealCard: {
+    width: 160,
+    backgroundColor: '#f8fffb',
+    borderRadius: 16,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#e8f5e9',
+    gap: 8,
+  },
+  dealEmoji: {
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  dealInfo: {
+    gap: 4,
+  },
+  dealName: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#1a1a2e',
+    lineHeight: 16,
+  },
+  dealPriceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  dealPrice: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#2E7D32',
+  },
+  dealOriginal: {
+    fontSize: 11,
+    color: '#8e8e93',
+    textDecorationLine: 'line-through',
+  },
+  dealBadge: {
+    backgroundColor: '#e6f9ed',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+    alignSelf: 'flex-start',
+  },
+  dealBadgeText: {
+    fontSize: 10,
+    color: '#34c759',
+    fontWeight: '700',
+  },
+  dealUnit: {
+    fontSize: 10,
+    color: '#8e8e93',
   },
   sectionTitle: {
     paddingHorizontal: 24,

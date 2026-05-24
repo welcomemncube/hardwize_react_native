@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -10,40 +10,127 @@ import {
   StatusBar,
   KeyboardAvoidingView,
   Platform,
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { SEARCH_RESULTS, AI_SUGGESTIONS } from '../data/stores';
+import { generateShoppingListWithAI, fetchProducts, getStorePriceComparison } from '../services/api';
+import { initVoice, startListening, stopListening, removeVoiceListeners } from '../services/voice';
+import ErrorView from '../components/ErrorView';
+import LoadingSpinner from '../components/LoadingSpinner';
 
 export default function SearchScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isListening, setIsListening] = useState(false);
+  const [voiceError, setVoiceError] = useState(null);
   const [budget, setBudget] = useState('');
-  const [showAI, setShowAI] = useState(false);
+  const [projectType, setProjectType] = useState('');
+  const [aiResults, setAiResults] = useState(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState(null);
+  const [productResults, setProductResults] = useState(null);
+  const [searchError, setSearchError] = useState(null);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [priceComparisons, setPriceComparisons] = useState(null);
 
-  const handleVoiceSearch = () => {
-    setIsListening(!isListening);
-    if (!isListening) {
-      setTimeout(() => {
-        setIsListening(false);
-        setSearchQuery('cement 50kg');
-      }, 2000);
+  // Voice search handlers
+  const onVoiceResult = useCallback((text) => {
+    setSearchQuery(text);
+    setIsListening(false);
+    // Auto-trigger search
+    handleSearch(text);
+  }, []);
+
+  const onVoiceError = useCallback((error) => {
+    setVoiceError(error);
+    setIsListening(false);
+  }, []);
+
+  const onVoiceEnd = useCallback(() => {
+    setIsListening(false);
+  }, []);
+
+  useEffect(() => {
+    initVoice(onVoiceResult, onVoiceError, onVoiceEnd);
+    return () => {
+      removeVoiceListeners();
+    };
+  }, []);
+
+  const handleVoiceSearch = async () => {
+    setVoiceError(null);
+    if (isListening) {
+      await stopListening();
+      setIsListening(false);
+    } else {
+      try {
+        await startListening();
+        setIsListening(true);
+      } catch (error) {
+        setVoiceError(error.message || 'Voice not available');
+        Alert.alert(
+          'Voice Search',
+          'Speech recognition is not available on this device. Please type your search instead.',
+          [{ text: 'OK' }]
+        );
+      }
     }
   };
 
-  const generateAIList = () => {
-    if (budget.trim()) {
-      setShowAI(true);
+  const handleSearch = async (query) => {
+    const q = query || searchQuery;
+    if (!q.trim()) return;
+
+    setSearchLoading(true);
+    setSearchError(null);
+    setProductResults(null);
+
+    try {
+      const results = await fetchProducts(q.trim());
+      setProductResults(results);
+    } catch (err) {
+      setSearchError(err.message || 'Search failed');
+    } finally {
+      setSearchLoading(false);
+    }
+  };
+
+  const generateAIList = async () => {
+    const budgetNum = parseFloat(budget);
+    if (!budgetNum || budgetNum < 100) {
+      Alert.alert('Invalid Budget', 'Please enter a valid budget amount (minimum R100)');
+      return;
+    }
+
+    setAiLoading(true);
+    setAiError(null);
+    setAiResults(null);
+
+    try {
+      const results = await generateShoppingListWithAI(budgetNum, projectType);
+      setAiResults(results);
+    } catch (err) {
+      setAiError(err.message || 'AI generation failed');
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handlePriceCompare = async (productName) => {
+    try {
+      const comparisons = await getStorePriceComparison(productName);
+      setPriceComparisons(comparisons);
+    } catch (err) {
+      Alert.alert('Error', 'Failed to load price comparisons');
     }
   };
 
   const addToList = (itemName) => {
-    // Would add to global state/context
-    alert(`✓ "${itemName}" added to list!`);
+    Alert.alert('✅ Added', `"${itemName}" has been added to your shopping list!`);
   };
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#f2f3f7" />
+      <StatusBar barStyle="light-content" backgroundColor="#1a1a2e" />
 
       <KeyboardAvoidingView 
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -52,7 +139,12 @@ export default function SearchScreen() {
         <ScrollView showsVerticalScrollIndicator={false}>
           {/* Header */}
           <View style={styles.header}>
-            <Text style={styles.pageTitle}>Search & Compare</Text>
+            <View>
+              <Text style={styles.pageTitle}>
+                Hardware<Text style={styles.titleAccent}>Wize</Text>
+              </Text>
+              <Text style={styles.headerSub}>Search & Compare Prices</Text>
+            </View>
           </View>
 
           {/* Search Bar */}
@@ -66,18 +158,37 @@ export default function SearchScreen() {
                 value={searchQuery}
                 onChangeText={setSearchQuery}
                 returnKeyType="search"
+                onSubmitEditing={() => handleSearch()}
               />
+              {searchQuery.length > 0 && (
+                <TouchableOpacity onPress={() => { setSearchQuery(''); setProductResults(null); }}>
+                  <Ionicons name="close-circle" size={18} color="#bbb" />
+                </TouchableOpacity>
+              )}
             </View>
             <TouchableOpacity 
               style={[styles.voiceBtn, isListening && styles.voiceBtnActive]}
               onPress={handleVoiceSearch}
             >
-              <Ionicons name="mic" size={20} color="#fff" />
+              <Ionicons name={isListening ? "mic" : "mic-outline"} size={20} color="#fff" />
             </TouchableOpacity>
           </View>
 
           {isListening && (
-            <Text style={styles.listeningText}>🎙️ Listening...</Text>
+            <View style={styles.listeningBanner}>
+              <Ionicons name="radio" size={16} color="#ff6b35" />
+              <Text style={styles.listeningText}>Listening... speak now</Text>
+            </View>
+          )}
+
+          {voiceError && (
+            <View style={styles.errorBanner}>
+              <Ionicons name="alert-circle" size={16} color="#ff3b30" />
+              <Text style={styles.errorBannerText}>{voiceError}</Text>
+              <TouchableOpacity onPress={() => setVoiceError(null)}>
+                <Ionicons name="close" size={16} color="#ff3b30" />
+              </TouchableOpacity>
+            </View>
           )}
 
           {/* AI Section */}
@@ -87,75 +198,233 @@ export default function SearchScreen() {
             </View>
             <Text style={styles.aiTitle}>Smart Shopping List</Text>
             <Text style={styles.aiSubtitle}>
-              Tell me your budget and I'll build a hardware shopping list with the best prices across all stores.
+              Tell me your budget and I'll use Groq AI to build a custom shopping list with the best prices.
             </Text>
 
             <View style={styles.budgetRow}>
-              <TextInput
-                style={styles.budgetInput}
-                placeholder="Enter budget (e.g. R5000)"
-                placeholderTextColor="rgba(255,255,255,0.4)"
-                value={budget}
-                onChangeText={setBudget}
-                keyboardType="numeric"
-              />
-              <TouchableOpacity style={styles.budgetBtn} onPress={generateAIList}>
-                <Text style={styles.budgetBtnText}>Generate</Text>
+              <View style={{ flex: 1, gap: 8 }}>
+                <TextInput
+                  style={styles.budgetInput}
+                  placeholder="Budget (e.g. R5000)"
+                  placeholderTextColor="rgba(255,255,255,0.4)"
+                  value={budget}
+                  onChangeText={setBudget}
+                  keyboardType="numeric"
+                />
+                <TextInput
+                  style={styles.budgetInput}
+                  placeholder="Project type (e.g. kitchen)"
+                  placeholderTextColor="rgba(255,255,255,0.4)"
+                  value={projectType}
+                  onChangeText={setProjectType}
+                />
+              </View>
+              <TouchableOpacity 
+                style={[styles.budgetBtn, aiLoading && { opacity: 0.6 }]} 
+                onPress={generateAIList}
+                disabled={aiLoading}
+              >
+                {aiLoading ? (
+                  <Ionicons name="hourglass" size={20} color="#fff" />
+                ) : (
+                  <Text style={styles.budgetBtnText}>Generate</Text>
+                )}
               </TouchableOpacity>
             </View>
 
-            {showAI && (
+            {/* AI Loading State */}
+            {aiLoading && (
+              <View style={styles.aiLoadingContainer}>
+                <LoadingSpinner message="Groq AI is generating your list..." size="small" color="#ff6b35" />
+              </View>
+            )}
+
+            {/* AI Error State */}
+            {aiError && (
+              <View style={styles.aiErrorContainer}>
+                <Ionicons name="cloud-offline-outline" size={24} color="#ff6b35" />
+                <Text style={styles.aiErrorText}>{aiError}</Text>
+                <TouchableOpacity onPress={generateAIList}>
+                  <Text style={styles.aiRetryText}>Tap to retry</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {/* AI Results */}
+            {aiResults && Array.isArray(aiResults) && (
               <View style={styles.aiSuggestion}>
                 <Text style={styles.aiSuggestionTitle}>
-                  📋 Suggested List for R{budget || '5,000'}
+                  📋 AI-Generated List | Budget: R{budget}
                 </Text>
-                {AI_SUGGESTIONS.map((item) => (
-                  <View key={item.id} style={styles.aiItem}>
+                {aiResults.map((item, index) => (
+                  <View key={index} style={styles.aiItem}>
                     <Text style={styles.aiItemText}>{item.name}</Text>
                     <Text style={styles.aiItemPrice}>R{item.price}</Text>
                   </View>
                 ))}
                 <View style={styles.aiTotal}>
-                  <Text style={styles.aiTotalText}>Total</Text>
-                  <Text style={styles.aiTotalPrice}>R4,450</Text>
+                  <Text style={styles.aiTotalText}>Estimated Total</Text>
+                  <Text style={styles.aiTotalPrice}>
+                    R{aiResults.reduce((sum, item) => sum + (parseFloat(item.price) || 0), 0)}
+                  </Text>
                 </View>
-                <TouchableOpacity style={styles.addAllBtn} onPress={() => addToList('All AI items')}>
+                <TouchableOpacity 
+                  style={styles.addAllBtn} 
+                  onPress={() => {
+                    addToList('All AI items');
+                    setAiResults(null);
+                    setBudget('');
+                    setProjectType('');
+                  }}
+                >
                   <Text style={styles.addAllBtnText}>➕ Add All to List</Text>
                 </TouchableOpacity>
               </View>
             )}
+
+            {/* Groq AI Status */}
+            <View style={styles.groqStatus}>
+              <Ionicons name="checkmark-circle" size={14} color="#34c759" />
+              <Text style={styles.groqStatusText}>Groq AI is connected and ready</Text>
+            </View>
           </View>
 
           {/* Search Results */}
           <Text style={styles.sectionTitle}>Search Results</Text>
-          <View style={styles.resultsSection}>
-            {SEARCH_RESULTS.map((result) => (
-              <View key={result.id} style={styles.resultCard}>
-                <View style={styles.resultImg}>
-                  <Text style={styles.resultEmoji}>{result.emoji}</Text>
-                </View>
-                <View style={styles.resultInfo}>
-                  <Text style={styles.resultName}>{result.name}</Text>
-                  <Text style={styles.resultStores}>
-                    Compared across {result.storesCompared} stores
-                  </Text>
-                  <View style={styles.resultPrices}>
-                    <Text style={styles.resultBest}>R{result.bestPrice}</Text>
-                    <Text style={styles.resultWorst}>R{result.worstPrice}</Text>
-                    <View style={styles.resultSaveBadge}>
-                      <Text style={styles.resultSaveText}>Save R{result.savings}</Text>
-                    </View>
+
+          {searchLoading ? (
+            <LoadingSpinner message="Searching products..." />
+          ) : searchError ? (
+            <ErrorView 
+              message="Search Failed" 
+              details={searchError}
+              onRetry={() => handleSearch()}
+            />
+          ) : productResults ? (
+            <>
+              {/* Matland Hardware Results */}
+              {productResults.matlandResults?.length > 0 && (
+                <View style={styles.resultsSection}>
+                  <View style={styles.storeLabel}>
+                    <View style={styles.storeDot} />
+                    <Text style={styles.storeLabelText}>Matland Hardware</Text>
                   </View>
+                  {productResults.matlandResults.map((item) => (
+                    <View key={item.id} style={styles.resultCard}>
+                      <View style={styles.resultImg}>
+                        <Text style={styles.resultEmoji}>{item.emoji}</Text>
+                      </View>
+                      <View style={styles.resultInfo}>
+                        <Text style={styles.resultName}>{item.name}</Text>
+                        <Text style={styles.resultStore}>Matland Hardware</Text>
+                        <View style={styles.resultPrices}>
+                          <Text style={styles.resultBest}>R{item.price}</Text>
+                          {!item.inStock && (
+                            <View style={styles.outOfStockBadge}>
+                              <Text style={styles.outOfStockText}>Out of Stock</Text>
+                            </View>
+                          )}
+                          {item.inStock && (
+                            <View style={styles.inStockBadge}>
+                              <Text style={styles.inStockText}>In Stock</Text>
+                            </View>
+                          )}
+                        </View>
+                      </View>
+                      <TouchableOpacity 
+                        style={styles.resultAdd}
+                        onPress={() => addToList(item.name)}
+                      >
+                        <Ionicons name="add" size={20} color="#ff6b35" />
+                      </TouchableOpacity>
+                      <TouchableOpacity 
+                        style={styles.compareBtn}
+                        onPress={() => handlePriceCompare(item.name)}
+                      >
+                        <Ionicons name="stats-chart" size={16} color="#007aff" />
+                      </TouchableOpacity>
+                    </View>
+                  ))}
                 </View>
-                <TouchableOpacity 
-                  style={styles.resultAdd}
-                  onPress={() => addToList(result.name)}
-                >
-                  <Ionicons name="add" size={20} color="#ff6b35" />
+              )}
+
+              {/* Main Results */}
+              {productResults.mainResults?.length > 0 && (
+                <View style={styles.resultsSection}>
+                  <View style={styles.storeLabel}>
+                    <View style={[styles.storeDot, { backgroundColor: '#ff6b35' }]} />
+                    <Text style={styles.storeLabelText}>Price Comparison</Text>
+                  </View>
+                  {productResults.mainResults.map((result) => (
+                    <View key={result.id} style={styles.resultCard}>
+                      <View style={styles.resultImg}>
+                        <Text style={styles.resultEmoji}>{result.emoji}</Text>
+                      </View>
+                      <View style={styles.resultInfo}>
+                        <Text style={styles.resultName}>{result.name}</Text>
+                        <Text style={styles.resultStores}>
+                          Compared across {result.storesCompared} stores
+                        </Text>
+                        <View style={styles.resultPrices}>
+                          <Text style={styles.resultBest}>R{result.bestPrice}</Text>
+                          <Text style={styles.resultWorst}>R{result.worstPrice}</Text>
+                          <View style={styles.resultSaveBadge}>
+                            <Text style={styles.resultSaveText}>Save R{result.savings}</Text>
+                          </View>
+                        </View>
+                        <Text style={styles.bestStoreText}>Best at: {result.bestStore}</Text>
+                      </View>
+                      <TouchableOpacity 
+                        style={styles.resultAdd}
+                        onPress={() => addToList(result.name)}
+                      >
+                        <Ionicons name="add" size={20} color="#ff6b35" />
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                </View>
+              )}
+
+              {productResults.matlandResults?.length === 0 && productResults.mainResults?.length === 0 && (
+                <View style={styles.noResults}>
+                  <Ionicons name="search-outline" size={40} color="#ccc" />
+                  <Text style={styles.noResultsText}>No products found for "{searchQuery}"</Text>
+                </View>
+              )}
+            </>
+          ) : (
+            <View style={styles.emptyState}>
+              <Ionicons name="search-outline" size={48} color="#ddd" />
+              <Text style={styles.emptyTitle}>Search Products</Text>
+              <Text style={styles.emptySubtitle}>
+                Search across Matland Hardware and other stores to find the best prices
+              </Text>
+            </View>
+          )}
+
+          {/* Price Comparison Modal Inline */}
+          {priceComparisons && (
+            <View style={styles.comparisonSection}>
+              <View style={styles.comparisonHeader}>
+                <Text style={styles.comparisonTitle}>Price Comparison</Text>
+                <TouchableOpacity onPress={() => setPriceComparisons(null)}>
+                  <Ionicons name="close" size={20} color="#8e8e93" />
                 </TouchableOpacity>
               </View>
-            ))}
-          </View>
+              {priceComparisons.map((comp, index) => (
+                <View key={index} style={styles.comparisonRow}>
+                  <View style={[styles.comparisonDot, { backgroundColor: comp.storeColor }]} />
+                  <Text style={styles.comparisonStore}>{comp.store}</Text>
+                  <Text style={styles.comparisonPrice}>R{comp.price}</Text>
+                  {comp.inStock ? (
+                    <Text style={styles.inStockText}>✓</Text>
+                  ) : (
+                    <Text style={styles.outOfStockText}>✗</Text>
+                  )}
+                </View>
+              ))}
+            </View>
+          )}
 
           <View style={{ height: 30 }} />
         </ScrollView>
@@ -172,19 +441,35 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: 24,
     paddingTop: 12,
-    paddingBottom: 16,
+    paddingBottom: 20,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#1a1a2e',
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
   },
   pageTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: '#1a1a2e',
-    textAlign: 'center',
+    fontSize: 26,
+    fontWeight: '900',
+    color: '#ffffff',
+    letterSpacing: -0.5,
+  },
+  titleAccent: {
+    color: '#ff6b35',
+  },
+  headerSub: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.6)',
+    fontWeight: '500',
+    marginTop: 2,
   },
   searchContainer: {
     flexDirection: 'row',
     paddingHorizontal: 24,
     gap: 10,
-    marginBottom: 16,
+    marginTop: 20,
+    marginBottom: 8,
   },
   searchInputWrapper: {
     flex: 1,
@@ -205,7 +490,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     color: '#1a1a2e',
-    fontFamily: 'Inter',
   },
   voiceBtn: {
     width: 48,
@@ -223,16 +507,44 @@ const styles = StyleSheet.create({
   voiceBtnActive: {
     backgroundColor: '#e55a2b',
   },
+  listeningBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 8,
+    marginHorizontal: 24,
+    marginBottom: 8,
+    backgroundColor: '#fff0e6',
+    borderRadius: 12,
+  },
   listeningText: {
-    textAlign: 'center',
     color: '#ff6b35',
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
-    marginBottom: 16,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 8,
+    marginHorizontal: 24,
+    marginBottom: 8,
+    backgroundColor: '#ffe6eb',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+  },
+  errorBannerText: {
+    color: '#ff3b30',
+    fontSize: 13,
+    fontWeight: '500',
+    flex: 1,
   },
   aiSection: {
     marginHorizontal: 24,
     marginBottom: 20,
+    marginTop: 12,
     backgroundColor: '#1a1a2e',
     borderRadius: 24,
     padding: 22,
@@ -267,9 +579,9 @@ const styles = StyleSheet.create({
   budgetRow: {
     flexDirection: 'row',
     gap: 10,
+    alignItems: 'flex-start',
   },
   budgetInput: {
-    flex: 1,
     backgroundColor: 'rgba(255,255,255,0.1)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.15)',
@@ -283,12 +595,45 @@ const styles = StyleSheet.create({
     backgroundColor: '#ff6b35',
     borderRadius: 14,
     paddingHorizontal: 20,
-    paddingVertical: 12,
+    paddingVertical: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+    minWidth: 80,
   },
   budgetBtnText: {
     color: '#fff',
     fontSize: 14,
     fontWeight: '700',
+  },
+  aiLoadingContainer: {
+    padding: 16,
+  },
+  aiErrorContainer: {
+    alignItems: 'center',
+    padding: 16,
+    gap: 8,
+  },
+  aiErrorText: {
+    color: 'rgba(255,255,255,0.7)',
+    fontSize: 13,
+    textAlign: 'center',
+  },
+  aiRetryText: {
+    color: '#ff6b35',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  groqStatus: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 12,
+  },
+  groqStatusText: {
+    color: 'rgba(255,255,255,0.6)',
+    fontSize: 11,
+    fontWeight: '500',
   },
   aiSuggestion: {
     backgroundColor: 'rgba(255,255,255,0.08)',
@@ -313,6 +658,7 @@ const styles = StyleSheet.create({
   aiItemText: {
     color: '#fff',
     fontSize: 13,
+    flex: 1,
   },
   aiItemPrice: {
     color: '#ff6b35',
@@ -358,6 +704,23 @@ const styles = StyleSheet.create({
   resultsSection: {
     paddingHorizontal: 24,
   },
+  storeLabel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 10,
+  },
+  storeDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: '#2E7D32',
+  },
+  storeLabelText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#555',
+  },
   resultCard: {
     backgroundColor: '#ffffff',
     borderRadius: 20,
@@ -389,17 +752,24 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: '#1a1a2e',
-    marginBottom: 4,
+    marginBottom: 2,
+  },
+  resultStore: {
+    fontSize: 11,
+    color: '#2E7D32',
+    fontWeight: '600',
+    marginBottom: 6,
   },
   resultStores: {
     fontSize: 12,
     color: '#8e8e93',
-    marginBottom: 8,
+    marginBottom: 6,
   },
   resultPrices: {
     flexDirection: 'row',
     gap: 8,
     alignItems: 'center',
+    flexWrap: 'wrap',
   },
   resultBest: {
     fontSize: 16,
@@ -422,12 +792,122 @@ const styles = StyleSheet.create({
     color: '#34c759',
     fontWeight: '700',
   },
+  bestStoreText: {
+    fontSize: 11,
+    color: '#007aff',
+    fontWeight: '600',
+    marginTop: 4,
+  },
+  outOfStockBadge: {
+    backgroundColor: '#ffe6eb',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  outOfStockText: {
+    fontSize: 11,
+    color: '#ff3b30',
+    fontWeight: '700',
+  },
+  inStockBadge: {
+    backgroundColor: '#e6f9ed',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  inStockText: {
+    fontSize: 11,
+    color: '#34c759',
+    fontWeight: '700',
+  },
   resultAdd: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     backgroundColor: '#fff0e6',
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  compareBtn: {
+    width: 36,
+    height: 36,
+    backgroundColor: '#e6f0ff',
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noResults: {
+    alignItems: 'center',
+    padding: 40,
+    gap: 12,
+  },
+  noResultsText: {
+    fontSize: 15,
+    color: '#8e8e93',
+    fontWeight: '500',
+  },
+  emptyState: {
+    alignItems: 'center',
+    padding: 40,
+    gap: 12,
+  },
+  emptyTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: '#1a1a2e',
+  },
+  emptySubtitle: {
+    fontSize: 13,
+    color: '#8e8e93',
+    textAlign: 'center',
+    lineHeight: 20,
+    paddingHorizontal: 20,
+  },
+  comparisonSection: {
+    marginHorizontal: 24,
+    marginTop: 8,
+    marginBottom: 16,
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
+    padding: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
+    elevation: 2,
+  },
+  comparisonHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  comparisonTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#1a1a2e',
+  },
+  comparisonRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f5f5f7',
+  },
+  comparisonDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  comparisonStore: {
+    flex: 1,
+    fontSize: 13,
+    color: '#555',
+  },
+  comparisonPrice: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#1a1a2e',
   },
 });

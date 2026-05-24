@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "HardwareWize",
+    "slug": "hardwize",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#f2f3f7"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.hardwize.app",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Used for voice search"
+      }
+    },
+    "android": {
+      "package": "com.hardwize.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#f2f3f7"
+      }
+    }
+  }
+}

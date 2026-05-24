@@ -34,11 +34,16 @@ export default function ListScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#f2f3f7" />
+      <StatusBar barStyle="light-content" backgroundColor="#1a1a2e" />
 
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.pageTitle}>My List</Text>
+        <View>
+          <Text style={styles.pageTitle}>
+            Hardware<Text style={styles.titleAccent}>Wize</Text>
+          </Text>
+          <Text style={styles.headerSub}>My Shopping List</Text>
+        </View>
         <View style={styles.listCount}>
           <Text style={styles.listCountText}>{itemCount} items</Text>
         </View>
@@ -108,15 +113,28 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: 24,
     paddingTop: 12,
-    paddingBottom: 15,
+    paddingBottom: 20,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    backgroundColor: '#1a1a2e',
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
   },
   pageTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: '#1a1a2e',
+    fontSize: 26,
+    fontWeight: '900',
+    color: '#ffffff',
+    letterSpacing: -0.5,
+  },
+  titleAccent: {
+    color: '#ff6b35',
+  },
+  headerSub: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.6)',
+    fontWeight: '500',
+    marginTop: 2,
   },
   listCount: {
     backgroundColor: '#fff0e6',
@@ -131,6 +149,7 @@ const styles = StyleSheet.create({
   },
   storeGroup: {
     marginHorizontal: 24,
+    marginTop: 20,
     marginBottom: 16,
     backgroundColor: '#ffffff',
     borderRadius: 24,
@@ -230,6 +249,7 @@ const styles = StyleSheet.create({
   },
   grandTotal: {
     marginHorizontal: 24,
+    marginTop: 4,
     marginBottom: 20,
     backgroundColor: '#ff6b35',
     borderRadius: 24,
