@@ -17,8 +17,12 @@ import { generateShoppingListWithAI, fetchProducts, getStorePriceComparison } fr
 import { initVoice, startListening, stopListening, removeVoiceListeners } from '../services/voice';
 import ErrorView from '../components/ErrorView';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { useShoppingList } from '../list/ShoppingListContext';
+import { useTheme } from '../theme/ThemeContext';
 
 export default function SearchScreen() {
+  const { addItem } = useShoppingList();
+  const { theme } = useTheme();
   const [searchQuery, setSearchQuery] = useState('');
   const [isListening, setIsListening] = useState(false);
   const [voiceError, setVoiceError] = useState(null);
@@ -124,13 +128,15 @@ export default function SearchScreen() {
     }
   };
 
-  const addToList = (itemName) => {
-    Alert.alert('✅ Added', `"${itemName}" has been added to your shopping list!`);
+  const addToList = (item) => {
+    const product = typeof item === 'string' ? { name: item } : item;
+    addItem({ name: product.name, price: product.price || product.bestPrice || 0, store: product.store || product.bestStore || 'Matland Hardware', storeColor: product.storeColor || '#2E7D32' });
+    Alert.alert('Added', `"${product.name}" is in your shopping list.`);
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#1a1a2e" />
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <StatusBar barStyle={theme.statusBarStyle} backgroundColor={theme.headerBg} />
 
       <KeyboardAvoidingView 
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -138,7 +144,7 @@ export default function SearchScreen() {
       >
         <ScrollView showsVerticalScrollIndicator={false}>
           {/* Header */}
-          <View style={styles.header}>
+          <View style={[styles.header, { backgroundColor: theme.headerBg }]}>
             <View>
               <Text style={styles.pageTitle}>
                 Hardware<Text style={styles.titleAccent}>Wize</Text>
@@ -149,10 +155,10 @@ export default function SearchScreen() {
 
           {/* Search Bar */}
           <View style={styles.searchContainer}>
-            <View style={styles.searchInputWrapper}>
+            <View style={[styles.searchInputWrapper, { backgroundColor: theme.card }]}>
               <Ionicons name="search" size={18} color="#bbb" />
               <TextInput
-                style={styles.searchInput}
+                style={[styles.searchInput, { color: theme.text }]}
                 placeholder="Search cement, paint, tools..."
                 placeholderTextColor="#bbb"
                 value={searchQuery}
@@ -192,7 +198,7 @@ export default function SearchScreen() {
           )}
 
           {/* AI Section */}
-          <View style={styles.aiSection}>
+          <View style={[styles.aiSection, { backgroundColor: theme.aiSectionBg }]}> 
             <View style={styles.aiBadge}>
               <Text style={styles.aiBadgeText}>🤖 AI ASSISTANT</Text>
             </View>
@@ -271,7 +277,7 @@ export default function SearchScreen() {
                 <TouchableOpacity 
                   style={styles.addAllBtn} 
                   onPress={() => {
-                    addToList('All AI items');
+                    aiResults.forEach((item) => addToList({ ...item, store: 'AI estimate' }));
                     setAiResults(null);
                     setBudget('');
                     setProjectType('');
@@ -290,7 +296,7 @@ export default function SearchScreen() {
           </View>
 
           {/* Search Results */}
-          <Text style={styles.sectionTitle}>Search Results</Text>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Search Results</Text>
 
           {searchLoading ? (
             <LoadingSpinner message="Searching products..." />
@@ -333,7 +339,7 @@ export default function SearchScreen() {
                       </View>
                       <TouchableOpacity 
                         style={styles.resultAdd}
-                        onPress={() => addToList(item.name)}
+                        onPress={() => addToList(item)}
                       >
                         <Ionicons name="add" size={20} color="#ff6b35" />
                       </TouchableOpacity>
@@ -376,7 +382,7 @@ export default function SearchScreen() {
                       </View>
                       <TouchableOpacity 
                         style={styles.resultAdd}
-                        onPress={() => addToList(result.name)}
+                        onPress={() => addToList(result)}
                       >
                         <Ionicons name="add" size={20} color="#ff6b35" />
                       </TouchableOpacity>
@@ -415,7 +421,7 @@ export default function SearchScreen() {
                 <View key={index} style={styles.comparisonRow}>
                   <View style={[styles.comparisonDot, { backgroundColor: comp.storeColor }]} />
                   <Text style={styles.comparisonStore}>{comp.store}</Text>
-                  <Text style={styles.comparisonPrice}>R{comp.price}</Text>
+                  <Text style={styles.comparisonPrice}>{comp.price === null ? 'Price unavailable' : `R${comp.price.toFixed(2)}`}</Text>
                   {comp.inStock ? (
                     <Text style={styles.inStockText}>✓</Text>
                   ) : (

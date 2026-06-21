@@ -158,3 +158,16 @@ MIT License — feel free to use, modify, and distribute.
 Built with ❤️ for DIYers, builders, contractors, and anyone who loves a good deal.
 
 **Hardwize** — *Never overpay for hardware again.*
+# HardwareWize
+
+## Local open-source stack
+
+Install Docker Desktop, then start the API, SearXNG search, and Ollama together:
+
+```powershell
+docker compose up --build
+```
+
+The first run downloads the Ollama model and can take several minutes. The API is exposed at `http://localhost:3001`. For Expo Go on the same Wi-Fi, set `EXPO_PUBLIC_API_URL` in `.env` to your computer's LAN address, for example `http://192.168.0.247:3001`, then restart Expo.
+
+Before exposing SearXNG publicly, replace `searxng/settings.yml`'s `secret_key` with a long random value and set a restrictive `APP_ORIGIN` in your environment.

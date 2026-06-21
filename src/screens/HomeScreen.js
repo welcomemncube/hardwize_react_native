@@ -11,14 +11,16 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { STORES, MATLAND_DEALS } from '../data/stores';
+import { useTheme } from '../theme/ThemeContext';
 
 export default function HomeScreen({ navigation }) {
+  const { theme } = useTheme();
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#1a1a2e" />
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <StatusBar barStyle={theme.statusBarStyle} backgroundColor={theme.headerBg} />
 
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { backgroundColor: theme.headerBg }]}>
         <View>
           <Text style={styles.pageTitle}>
             Hardware<Text style={styles.titleAccent}>Wize</Text>
@@ -35,13 +37,13 @@ export default function HomeScreen({ navigation }) {
 
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Profile Card */}
-        <View style={styles.profileCard}>
+        <View style={[styles.profileCard, { backgroundColor: theme.card }]}>
           <View style={styles.profileAvatar}>
             <Text style={styles.avatarText}>🔨</Text>
           </View>
           <View>
-            <Text style={styles.profileName}>Welcome back!</Text>
-            <Text style={styles.profileSub}>Your hardware pricing hub</Text>
+            <Text style={[styles.profileName, { color: theme.text }]}>Welcome back!</Text>
+            <Text style={[styles.profileSub, { color: theme.textSecondary }]}>Your hardware pricing hub</Text>
           </View>
           <View style={styles.badge}>
             <Text style={styles.badgeText}>SA</Text>
@@ -51,7 +53,7 @@ export default function HomeScreen({ navigation }) {
         {/* Quick Actions */}
         <View style={styles.quickRow}>
           <TouchableOpacity 
-            style={styles.quickCard}
+            style={[styles.quickCard, { backgroundColor: theme.card }]}
             onPress={() => navigation.navigate('Search')}
           >
             <View style={[styles.quickIcon, { backgroundColor: '#fff0e6' }]}>
@@ -60,7 +62,7 @@ export default function HomeScreen({ navigation }) {
             <Text style={styles.quickLabel}>Search</Text>
           </TouchableOpacity>
           <TouchableOpacity 
-            style={styles.quickCard}
+            style={[styles.quickCard, { backgroundColor: theme.card }]}
             onPress={() => navigation.navigate('List')}
           >
             <View style={[styles.quickIcon, { backgroundColor: '#e6f0ff' }]}>
@@ -69,7 +71,7 @@ export default function HomeScreen({ navigation }) {
             <Text style={styles.quickLabel}>My List</Text>
           </TouchableOpacity>
           <TouchableOpacity 
-            style={styles.quickCard}
+            style={[styles.quickCard, { backgroundColor: theme.card }]}
             onPress={() => navigation.navigate('Hire')}
           >
             <View style={[styles.quickIcon, { backgroundColor: '#e6f9ed' }]}>
@@ -80,7 +82,7 @@ export default function HomeScreen({ navigation }) {
         </View>
 
         {/* Matland Hardware - Featured Section */}
-        <View style={styles.matlandSection}>
+        <View style={[styles.matlandSection, { backgroundColor: theme.card }]}> 
           <View style={styles.matlandHeader}>
             <View style={styles.matlandLogo}>
               <Text style={styles.matlandLogoText}>M</Text>
@@ -118,16 +120,16 @@ export default function HomeScreen({ navigation }) {
         </View>
 
         {/* Section Title */}
-        <Text style={styles.sectionTitle}>SA Hardware Stores</Text>
+        <Text style={[styles.sectionTitle, { color: theme.text }]}>SA Hardware Stores</Text>
 
         {/* Stores Grid */}
         <View style={styles.storesGrid}>
           {STORES.map((store) => (
             <TouchableOpacity 
               key={store.id} 
-              style={styles.storeCard}
+              style={[styles.storeCard, { backgroundColor: theme.card }]}
               activeOpacity={0.8}
-              onPress={() => {}}
+              onPress={() => navigation.navigate('StoreProducts', { store })}
             >
               <View style={[styles.storeLogo, { backgroundColor: store.color }]}>
                 {store.logo ? (
@@ -138,8 +140,8 @@ export default function HomeScreen({ navigation }) {
                   </Text>
                 )}
               </View>
-              <Text style={styles.storeName}>{store.name}</Text>
-              <Text style={styles.storeDesc}>{store.description}</Text>
+              <Text style={[styles.storeName, { color: theme.text }]}>{store.name}</Text>
+              <Text style={[styles.storeDesc, { color: theme.textSecondary }]}>{store.description}</Text>
             </TouchableOpacity>
           ))}
 

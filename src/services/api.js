@@ -3,11 +3,12 @@
  * Handles all external API calls with error handling and timeout support
  */
 
-import { GROQ_API_KEY } from './config';
-
-const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
+// API keys live on the server, never in the Expo bundle.
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://192.168.0.247:3001';
 
 const API_TIMEOUT = 15000; // 15 seconds
+// mixtral-8x7b-32768 is no longer available on Groq and produces a 400.
+const GROQ_MODEL = 'llama-3.3-70b-versatile';
 
 class ApiError extends Error {
   constructor(message, status, data) {
@@ -83,34 +84,11 @@ export async function fetchProducts(searchQuery) {
 }
 
 export async function generateShoppingListWithAI(budget, projectType) {
-  const prompt = `You are a South African hardware expert assistant. 
-Create a shopping list for a ${projectType || 'general hardware'} project with a budget of R${budget}.
-Return ONLY a JSON array of objects with "name" and "price" keys (no markdown, no code blocks).
-Include exactly 6 items that fit within the budget and are commonly needed for hardware projects.
-Prices should be in South African Rands (ZAR).`;
-
   try {
-    const response = await fetchWithTimeout(GROQ_API_URL, {
+    const response = await fetchWithTimeout(`${API_BASE_URL}/v1/shopping-list`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${GROQ_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: 'mixtral-8x7b-32768',
-        messages: [
-          {
-            role: 'system',
-            content: 'You are a hardware and building supply expert. Always respond with valid JSON arrays only.',
-          },
-          {
-            role: 'user',
-            content: prompt,
-          },
-        ],
-        temperature: 0.7,
-        max_tokens: 1024,
-      }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ budget, projectType }),
     });
 
     if (!response.ok) {
@@ -123,15 +101,7 @@ Prices should be in South African Rands (ZAR).`;
     }
 
     const data = await response.json();
-    const content = data.choices[0]?.message?.content || '[]';
-
-    // Parse the JSON response - clean it if needed
-    const cleaned = content
-      .replace(/```json/g, '')
-      .replace(/```/g, '')
-      .trim();
-
-    return JSON.parse(cleaned);
+    return Array.isArray(data.items) ? data.items : [];
   } catch (error) {
     if (error instanceof ApiError) {
       throw error;
@@ -146,18 +116,27 @@ Prices should be in South African Rands (ZAR).`;
 }
 
 export async function getStorePriceComparison(productName) {
-  // Simulate comparing prices across stores
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const { STORES } = require('../data/stores');
-      const comparisons = STORES.slice(0, 5).map((store) => ({
-        store: store.fullName || store.name,
-        storeColor: store.color,
-        price: Math.floor(Math.random() * 200) + 50,
-        inStock: Math.random() > 0.2,
-      }));
-      resolve(comparisons);
-    }, 600);
+  // Live results from the configured South African retailers. We deliberately
+  // show a price only when it appears in the retailer's search result; the AI
+  // must never invent a retail price.
+  const response = await fetchWithTimeout(`${API_BASE_URL}/v1/prices?query=${encodeURIComponent(productName)}`);
+  if (!response.ok) throw new ApiError(`Price service error: ${response.status}`, response.status);
+  const data = await response.json();
+  const rawStoreData = data.retailers || [];
+  const { STORES } = require('../data/stores');
+
+  return rawStoreData.map((storeData) => {
+    const store = STORES.find((item) => item.name === storeData.store);
+    const firstPricedResult = storeData.results.find((result) => result.price !== null);
+
+    return {
+      store: storeData.store,
+      storeColor: store?.color || '#64748B',
+      price: firstPricedResult?.price ?? null,
+      inStock: Boolean(firstPricedResult),
+      productName: firstPricedResult?.title || null,
+      url: firstPricedResult?.link || null,
+    };
   });
 }
 

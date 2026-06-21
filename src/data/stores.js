@@ -6,7 +6,7 @@ export const STORES = [
     description: 'Warehouse & DIY\nHardware superstore',
     color: '#FFD700',
     textColor: '#1a1a2e',
-    logo: require('../assets/builders.png'),
+    logo: null,
   },
   {
     id: '2',
@@ -15,7 +15,7 @@ export const STORES = [
     description: 'Local hardware\nBuilding materials',
     color: '#FF0000',
     textColor: '#ffffff',
-    logo: require('../assets/buildit.jpeg'),
+    logo: null,
   },
   {
     id: '3',
@@ -24,7 +24,7 @@ export const STORES = [
     description: 'Affordable building\nSupplies & tools',
     color: '#0055A4',
     textColor: '#ffffff',
-    logo: require('../assets/cashbuild.jpeg'),
+    logo: null,
   },
   {
     id: '4',
@@ -33,7 +33,7 @@ export const STORES = [
     description: 'Home improvement\nGarden & décor',
     color: '#000000',
     textColor: '#ffffff',
-    logo: require('../assets/leroymerlin.png'),
+    logo: null,
   },
   {
     id: '5',

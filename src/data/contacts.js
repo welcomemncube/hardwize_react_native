@@ -4,23 +4,11 @@
  */
 
 const DEFAULT_CONTACTS = {
-  builder: [
-    { id: 'b1', name: 'Sipho Khumalo', phone: '+27721234567', company: 'Khumalo Construction', whatsapp: '+27721234567', facebook: 'sipho.khumalo' },
-    { id: 'b2', name: 'Thabo Mokoena', phone: '+27722345678', company: 'Mokoena Builders', whatsapp: '+27722345678', facebook: null },
-  ],
-  tiler: [
-    { id: 't1', name: 'Maria Ndlovu', phone: '+27723456789', company: 'Ndlovu Tiling', whatsapp: '+27723456789', facebook: null },
-  ],
-  plumber: [
-    { id: 'p1', name: 'Bongani Dlamini', phone: '+27724567890', company: 'Dlamini Plumbing', whatsapp: '+27724567890', facebook: 'bongani.dlamini' },
-  ],
-  electrician: [
-    { id: 'e1', name: 'Lindiwe Zulu', phone: '+27725678901', company: 'Zulu Electrical', whatsapp: '+27725678901', facebook: null },
-    { id: 'e2', name: 'Nomsa Buthelezi', phone: '+27726789012', company: 'Buthelezi Electric', whatsapp: '+27726789012', facebook: 'nomsa.buthelezi' },
-  ],
-  architect: [
-    { id: 'a1', name: 'David van der Merwe', phone: '+27727890123', company: 'Van der Merwe Designs', whatsapp: '+27727890123', facebook: 'david.vandermerwe' },
-  ],
+  builder: [{ id: 'b1', name: 'Matland Projects', phone: '+27604163705', company: 'Matland Hardware', whatsapp: '+27604163705', facebook: 'https://www.facebook.com' }],
+  tiler: [{ id: 't1', name: 'Matland Projects', phone: '+27604163705', company: 'Matland Hardware', whatsapp: '+27604163705', facebook: 'https://www.facebook.com' }],
+  plumber: [{ id: 'p1', name: 'Matland Projects', phone: '+27604163705', company: 'Matland Hardware', whatsapp: '+27604163705', facebook: 'https://www.facebook.com' }],
+  electrician: [{ id: 'e1', name: 'Matland Projects', phone: '+27604163705', company: 'Matland Hardware', whatsapp: '+27604163705', facebook: 'https://www.facebook.com' }],
+  architect: [{ id: 'a1', name: 'Matland Projects', phone: '+27604163705', company: 'Matland Hardware', whatsapp: '+27604163705', facebook: 'https://www.facebook.com' }],
 };
 
 let contactsData = JSON.parse(JSON.stringify(DEFAULT_CONTACTS));
@@ -70,12 +58,13 @@ export function deleteContact(type, contactId) {
   return true;
 }
 
-export function getWhatsAppUrl(phone) {
+export function getWhatsAppUrl(phone, message = '') {
   const cleaned = phone.replace(/[^0-9]/g, '');
-  return `https://wa.me/${cleaned}`;
+  return `https://wa.me/${cleaned}${message ? `?text=${encodeURIComponent(message)}` : ''}`;
 }
 
 export function getFacebookUrl(username) {
+  if (username.startsWith('http')) return username;
   return `https://facebook.com/${username}`;
 }
 

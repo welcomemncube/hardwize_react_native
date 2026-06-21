@@ -13,3 +13,6 @@ web-build/
 .env.local
 src/services/config.js
 src/services/config.local.js
+.expo-start.log
+.hardware-api.log
+Microsoft/

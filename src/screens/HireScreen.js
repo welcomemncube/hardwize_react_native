@@ -10,14 +10,27 @@ import {
   Linking,
   Alert,
   Modal,
+  Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { getContacts, getWhatsAppUrl, getFacebookUrl, PROFESSIONAL_TYPES } from '../data/contacts';
+import { useTheme } from '../theme/ThemeContext';
+
+const PROJECT_PORTFOLIOS = {
+  builder: { image: require('../../assets/projects/builder-roof-stage.png'), title: 'Roof-stage home build', note: 'Timber roof trusses and brickwork in progress' },
+  tiler: { image: require('../../assets/projects/tiler-bathroom.png'), title: 'Large-format bathroom tiling', note: 'Precision wall and floor tile installation' },
+  plumber: { image: require('../../assets/projects/tiler-bathroom.png'), title: 'Bathroom plumbing fit-out', note: 'Shower fittings and drainage preparation' },
+  electrician: { image: require('../../assets/projects/sample-projects.png'), title: 'Kitchen electrical finish', note: 'Lighting and power work for a kitchen renovation' },
+  architect: { image: require('../../assets/projects/sample-projects.png'), title: 'Residential renovation portfolio', note: 'Kitchen, roofing and exterior design work' },
+};
 
 export default function HireScreen() {
+  const { theme } = useTheme();
   const [selectedType, setSelectedType] = useState(null);
   const [contacts, setContacts] = useState([]);
   const [modalVisible, setModalVisible] = useState(false);
+  const [projectsVisible, setProjectsVisible] = useState(false);
+  const portfolio = PROJECT_PORTFOLIOS[selectedType?.id] || PROJECT_PORTFOLIOS.builder;
 
   const handleHire = (option) => {
     const typeContacts = getContacts(option.id);
@@ -34,27 +47,15 @@ export default function HireScreen() {
     }
 
     if (typeContacts.length === 1) {
-      // Single contact - show quick actions
       const contact = typeContacts[0];
-      Alert.alert(
-        contact.name,
-        contact.company,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { 
-            text: 'WhatsApp', 
-            onPress: () => Linking.openURL(getWhatsAppUrl(contact.whatsapp || contact.phone))
-          },
-          { 
-            text: 'Call', 
-            onPress: () => Linking.openURL(`tel:${contact.phone}`)
-          },
-          ...(contact.facebook ? [{
-            text: 'Facebook',
-            onPress: () => Linking.openURL(getFacebookUrl(contact.facebook))
-          }] : []),
-        ]
-      );
+      const greeting = `Hi ${option.label}, I found you through HardwareWize. I would like to discuss a project.`;
+      Alert.alert(contact.name, `Need a ${option.label.toLowerCase()}? Choose how you would like to contact us.`, [
+        { text: 'WhatsApp', onPress: () => Linking.openURL(getWhatsAppUrl(contact.whatsapp || contact.phone, greeting)) },
+        { text: 'Call', onPress: () => Linking.openURL(`tel:${contact.phone}`) },
+        { text: 'Facebook', onPress: () => Linking.openURL(getFacebookUrl(contact.facebook || 'https://www.facebook.com')) },
+        { text: 'Projects', onPress: () => setProjectsVisible(true) },
+        { text: 'Cancel', style: 'cancel' },
+      ]);
     } else {
       // Multiple contacts - show modal list
       setModalVisible(true);
@@ -76,12 +77,12 @@ export default function HireScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#1a1a2e" />
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <StatusBar barStyle={theme.statusBarStyle} backgroundColor={theme.headerBg} />
 
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Header */}
-        <View style={styles.header}>
+        <View style={[styles.header, { backgroundColor: theme.headerBg }]}>
           <View>
             <Text style={styles.pageTitle}>
               Hardware<Text style={styles.titleAccent}>Wize</Text>
@@ -97,15 +98,15 @@ export default function HireScreen() {
             return (
               <TouchableOpacity
                 key={option.id}
-                style={styles.card}
+                style={[styles.card, { backgroundColor: theme.card }]}
                 activeOpacity={0.8}
                 onPress={() => handleHire(option)}
               >
                 <View style={[styles.cardIcon, { backgroundColor: option.color + '20' }]}>
                   <Ionicons name={option.icon} size={28} color={option.color} />
                 </View>
-                <Text style={styles.cardTitle}>Hire {option.label}</Text>
-                <Text style={styles.cardDesc}>
+                <Text style={[styles.cardTitle, { color: theme.text }]}>Hire {option.label}</Text>
+                <Text style={[styles.cardDesc, { color: theme.textSecondary }]}>
                   {contactCount > 0 
                     ? `${contactCount} professional(s) available` 
                     : 'No contacts yet'}
@@ -117,9 +118,9 @@ export default function HireScreen() {
                   </View>
                 )}
                 {contactCount === 0 && (
-                  <View style={[styles.rateBadge, { backgroundColor: '#f2f3f7' }]}>
-                    <Ionicons name="add" size={12} color="#8e8e93" />
-                    <Text style={[styles.rateText, { color: '#8e8e93' }]}> Add</Text>
+                  <View style={[styles.rateBadge, { backgroundColor: theme.inputBg }]}>
+                    <Ionicons name="add" size={12} color={theme.textSecondary} />
+                    <Text style={[styles.rateText, { color: theme.textSecondary }]}> Add</Text>
                   </View>
                 )}
               </TouchableOpacity>
@@ -128,22 +129,22 @@ export default function HireScreen() {
         </View>
 
         {/* Info Section */}
-        <View style={styles.infoSection}>
+        <View style={[styles.infoSection, { backgroundColor: theme.card }]}>
           <View style={styles.infoHeader}>
             <Ionicons name="shield-checkmark-outline" size={20} color="#ff6b35" />
-            <Text style={styles.infoTitle}>Why choose our professionals?</Text>
+          <Text style={[styles.infoTitle, { color: theme.text }]}>Why choose our professionals?</Text>
           </View>
           <View style={styles.infoRow}>
             <Ionicons name="checkmark-circle" size={18} color="#34c759" />
-            <Text style={styles.infoText}>Vetted & verified experts</Text>
+            <Text style={[styles.infoText, { color: theme.textSecondary }]}>Vetted & verified experts</Text>
           </View>
           <View style={styles.infoRow}>
             <Ionicons name="checkmark-circle" size={18} color="#34c759" />
-            <Text style={styles.infoText}>Contact via WhatsApp directly</Text>
+            <Text style={[styles.infoText, { color: theme.textSecondary }]}>Contact via WhatsApp directly</Text>
           </View>
           <View style={styles.infoRow}>
             <Ionicons name="checkmark-circle" size={18} color="#34c759" />
-            <Text style={styles.infoText}>Manage contacts in Settings</Text>
+            <Text style={[styles.infoText, { color: theme.textSecondary }]}>Manage contacts in Settings</Text>
           </View>
         </View>
 
@@ -158,7 +159,7 @@ export default function HireScreen() {
         onRequestClose={() => setModalVisible(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalSheet}>
+          <View style={[styles.modalSheet, { backgroundColor: theme.card }]}>
             <View style={styles.modalHandle} />
             <Text style={styles.modalTitle}>
               Available {selectedType?.label || ''}s
@@ -218,6 +219,20 @@ export default function HireScreen() {
             <TouchableOpacity style={styles.modalBtn} onPress={() => setModalVisible(false)}>
               <Text style={styles.modalBtnText}>Close</Text>
             </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal animationType="fade" transparent visible={projectsVisible} onRequestClose={() => setProjectsVisible(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.projectsSheet, { backgroundColor: theme.card }]}>
+            <View style={styles.projectsHeader}><View><Text style={[styles.modalTitle, { color: theme.text }]}>Previous projects</Text><Text style={[styles.modalSubtitle, { color: theme.textSecondary }]}>Sample work portfolio</Text></View><TouchableOpacity onPress={() => setProjectsVisible(false)}><Ionicons name="close-circle" size={28} color={theme.textSecondary} /></TouchableOpacity></View>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.projectsScroll}>
+              <Image source={portfolio.image} style={styles.projectsImage} />
+              <Text style={[styles.projectCaption, { color: theme.text }]}>{portfolio.title}</Text>
+              <Text style={[styles.projectsNote, { color: theme.textSecondary }]}>{portfolio.note}</Text>
+            </ScrollView>
+            <TouchableOpacity style={styles.backProjectsBtn} onPress={() => setProjectsVisible(false)}><Ionicons name="arrow-back" size={18} color="#fff" /><Text style={styles.projectsBtnText}>Back</Text></TouchableOpacity>
           </View>
         </View>
       </Modal>
@@ -437,4 +452,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  projectsBtnText: { color: '#fff', fontWeight: '800', fontSize: 13 },
+  projectsSheet: { margin: 20, borderRadius: 24, padding: 18, maxHeight: '86%' },
+  projectsHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 },
+  projectsImage: { width: '100%', aspectRatio: 1, borderRadius: 14 },
+  projectsNote: { textAlign: 'center', fontSize: 12, marginTop: 12 },
+  projectCaption: { textAlign: 'center', fontSize: 15, fontWeight: '800', marginTop: 14 },
+  projectsScroll: { paddingBottom: 12 },
+  backProjectsBtn: { backgroundColor: '#1a1a2e', borderRadius: 14, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
 });

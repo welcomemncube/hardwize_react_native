@@ -12,14 +12,29 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.hardwize.app",
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "Used for voice search"
+        "NSMicrophoneUsageDescription": "HardwareWize uses your microphone for voice product search.",
+        "NSSpeechRecognitionUsageDescription": "HardwareWize converts your spoken product search into text.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
       "package": "com.hardwize.app",
+      "permissions": [
+        "RECORD_AUDIO",
+        "android.permission.RECORD_AUDIO"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#f2f3f7"
       }
-    }
+    },
+    "plugins": [
+      "@react-native-voice/voice"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "89f3d62a-402a-4f43-bcb0-1d62f6714850"
+      }
+    },
+    "owner": "sqalokuhle"
   }
 }
